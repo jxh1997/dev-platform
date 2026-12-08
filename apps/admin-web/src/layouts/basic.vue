@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import SessionExitAlert from '#/views/_core/authentication/session-exit-alert.vue';
 import { computed, ref } from 'vue';
 import {
   BasicLayout,
@@ -44,6 +45,9 @@ const menus = computed(() => [
 </script>
 <template>
   <BasicLayout @clear-preferences-and-logout="auth.logout(false)">
+    <template #extra
+      ><SessionExitAlert class="fixed right-4 top-20 z-[2100] max-w-lg"
+    /></template>
     <template #notification><NotificationCenter /></template>
     <template #timezone><TimezoneButton /></template>
     <template #lock-screen

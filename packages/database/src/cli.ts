@@ -1,4 +1,9 @@
 import { hash } from 'bcryptjs';
+import {
+  AdminRecoveryError,
+  recoverAdmin,
+  recoveryInput,
+} from './admin-recovery';
 import { MigrationRecoveryError } from './migration-recovery/authorization-schema';
 import {
   MigrationBusyError,
@@ -21,10 +26,25 @@ class InitializationError extends Error {}
 
 async function main() {
   const command = process.argv[2];
-  if (!['run', 'show', 'seed', 'admin'].includes(command ?? ''))
-    throw new Error('支持 run / show / seed / admin');
+  if (
+    !['run', 'show', 'seed', 'admin', 'admin-recover'].includes(command ?? '')
+  )
+    throw new Error('支持 run / show / seed / admin / admin-recover');
+  if (command === 'admin-recover') {
+    if (process.argv.length !== 3)
+      throw new AdminRecoveryError(
+        '管理员恢复仅接受环境变量输入，不接受命令行参数',
+      );
+    recoveryInput(process.env);
+  }
   const db = await createDataSource().initialize();
   try {
+    if (command === 'admin-recover') {
+      const result = await recoverAdmin(db, process.env);
+      console.log(
+        `管理员恢复完成：ID=${result.id}，version=${result.version}；旧会话已撤销，首次登录必须改密`,
+      );
+    }
     if (command === 'run') {
       await runDatabaseMigrations(db);
       console.log('数据库迁移完成');
@@ -152,6 +172,7 @@ async function main() {
 main().catch((error: unknown) => {
   if (
     error instanceof InitializationError ||
+    error instanceof AdminRecoveryError ||
     error instanceof MigrationRecoveryError ||
     error instanceof MigrationBusyError
   ) {

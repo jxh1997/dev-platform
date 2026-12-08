@@ -1,0 +1,22 @@
+# Each run uses an explicit random Compose project; no development volume is reused.
+services:
+  mysql:
+    image: mysql:8.4.7
+    environment:
+      MYSQL_DATABASE: dev_platform_auth_test
+      MYSQL_USER: devplatform_auth_test
+      MYSQL_PASSWORD: ${DB_PASSWORD:?required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?required}
+      TZ: UTC
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_as_cs", "--default-time-zone=+00:00"]
+    ports: ["127.0.0.1:${AUTH_TEST_DB_PORT:-13310}:3306"]
+    volumes: ["auth-mysql-data:/var/lib/mysql"]
+    labels:
+      devplatform.test-purpose: auth-cli
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -u$$MYSQL_USER -e 'SELECT 1' $$MYSQL_DATABASE >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+volumes:
+  auth-mysql-data:

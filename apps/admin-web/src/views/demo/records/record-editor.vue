@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref, useTemplateRef } from 'vue';
+import {
+  nextTick,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import {
   ElAlert,
   ElButton,
@@ -27,11 +34,25 @@ const form = reactive({
   status: 'enabled' as 'enabled' | 'disabled',
   remark: '',
 });
+let openRequest = 0;
+watch(
+  open,
+  (visible) => {
+    if (!visible) openRequest++;
+  },
+  { flush: 'sync' },
+);
+onBeforeUnmount(() => {
+  openRequest++;
+});
 async function startEdit(item?: RecordItem) {
+  if (saving.value) return;
+  const request = ++openRequest;
   formError.value = '';
-  createKey.value = crypto.randomUUID();
   try {
     const current = item ? await recordsApi.read(item.id) : undefined;
+    if (request !== openRequest) return;
+    createKey.value = crypto.randomUUID();
     editing.value = current;
     Object.assign(form, {
       code: current?.code ?? '',
@@ -41,8 +62,9 @@ async function startEdit(item?: RecordItem) {
     });
     open.value = true;
     await nextTick();
-    formRef.value?.clearValidate();
+    if (request === openRequest) formRef.value?.clearValidate();
   } catch {
+    if (request !== openRequest) return;
     ElMessage.error('无法读取最新记录，请重试');
   }
 }

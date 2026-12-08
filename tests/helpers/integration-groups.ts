@@ -4,7 +4,7 @@ export type IntegrationGroup = (typeof integrationGroups)[number];
 export const expectedChecks: Record<IntegrationGroup, number> = {
   transport: 3,
   records: 7,
-  identity: 20,
+  identity: 26,
 };
 
 // Parse before loading environment files, compiled application modules, or DB setup.

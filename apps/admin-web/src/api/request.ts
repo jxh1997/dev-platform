@@ -3,6 +3,13 @@ import { defaultResponseInterceptor, RequestClient } from '@vben/request';
 import { useAccessStore } from '@vben/stores';
 import { ElMessage } from 'element-plus';
 import { refreshTokenApi } from './core/auth';
+import { sessionRevision } from '#/store/session-state';
+const requestRevisions = new WeakMap<object, number>();
+async function invalidateSession() {
+  const revision = sessionRevision();
+  const { useAuthStore } = await import('#/store/auth');
+  if (revision === sessionRevision()) await useAuthStore().invalidateSession();
+}
 
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 export const baseRequestClient = new RequestClient({
@@ -18,6 +25,7 @@ export const requestClient = new RequestClient({
 for (const client of [requestClient, baseRequestClient]) {
   client.addRequestInterceptor({
     fulfilled(config) {
+      requestRevisions.set(config, sessionRevision());
       const method = config.method?.toUpperCase() ?? 'GET';
       if (!['GET', 'POST'].includes(method))
         throw new Error('业务请求只允许 GET / POST');
@@ -39,6 +47,9 @@ requestClient.addResponseInterceptor({
   rejected: async (error) => {
     const code = error.response?.data?.businessCode;
     const config = error.config;
+    // 上一身份的迟到错误不能清除重新登录后的新会话。
+    if (config && requestRevisions.get(config) !== sessionRevision())
+      throw error;
     if (
       code === 'AUTH_ACCESS_EXPIRED' &&
       !config?.headers?.['X-DevPlatform-Retried']
@@ -52,16 +63,34 @@ requestClient.addResponseInterceptor({
             headers: { ...config.headers, 'X-DevPlatform-Retried': '1' },
           });
         ElMessage.warning('登录凭证已续期，请重试原操作');
-      } catch {
-        useAccessStore().setAccessToken(null);
+      } catch (refreshError: unknown) {
+        // RequestClient 已将错误响应解包；网络错误没有 businessCode。
+        const refreshCode =
+          refreshError &&
+          typeof refreshError === 'object' &&
+          'businessCode' in refreshError
+            ? refreshError.businessCode
+            : undefined;
+        if (
+          [
+            'AUTH_SESSION_REVOKED',
+            'AUTH_INVALID_TOKEN',
+            'AUTH_REQUIRED',
+          ].includes(String(refreshCode))
+        ) {
+          if (requestRevisions.get(config) === sessionRevision())
+            await invalidateSession();
+        } else {
+          ElMessage.error('登录续期暂不可用，请稍后重试');
+        }
+        throw refreshError;
       }
     } else if (
       ['AUTH_SESSION_REVOKED', 'AUTH_INVALID_TOKEN', 'AUTH_REQUIRED'].includes(
         code,
       )
     ) {
-      useAccessStore().setAccessToken(null);
-      window.location.hash = '#/auth/login';
+      await invalidateSession();
     }
     ElMessage.error(
       error.response?.data?.message || '请求失败，请检查连接后重试',

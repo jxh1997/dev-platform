@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpException,
+  Post,
+  Res,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
@@ -129,7 +137,9 @@ export class AuthController {
       this.cookie(res, result.cookie);
       return { accessToken: result.accessToken };
     } catch (error) {
-      this.clear(res);
+      // 依赖故障不证明凭证失效，保留 Cookie 供恢复后重试。
+      if (error instanceof HttpException && error.getStatus() === 401)
+        this.clear(res);
       throw error;
     }
   }

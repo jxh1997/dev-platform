@@ -11,10 +11,12 @@ import { ElMessage } from 'element-plus';
 import { getAllMenusApi } from '#/api';
 import { BasicLayout, IFrameView } from '#/layouts';
 import { $t } from '#/locales';
+import { sessionRevision } from '#/store/session-state';
 
 const forbiddenComponent = () => import('#/views/_core/fallback/forbidden.vue');
 
 async function generateAccess(options: GenerateMenuAndRoutesOptions) {
+  const revision = sessionRevision();
   const pageMap: ComponentRecordType = import.meta.glob('../views/**/*.vue');
 
   const layoutMap: ComponentRecordType = {
@@ -29,7 +31,9 @@ async function generateAccess(options: GenerateMenuAndRoutesOptions) {
         duration: 1500,
         message: `${$t('common.loadingMenu')}...`,
       });
-      return await getAllMenusApi();
+      const menus = await getAllMenusApi();
+      if (revision !== sessionRevision()) throw new Error('认证状态已变化');
+      return menus;
     },
     // 可以指定没有权限跳转403页面
     forbiddenComponent,

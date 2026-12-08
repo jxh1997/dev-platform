@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import SessionExitAlert from '#/views/_core/authentication/session-exit-alert.vue';
 import type { VbenFormSchema } from '@vben/common-ui';
 import { AuthenticationLogin, z } from '@vben/common-ui';
 import { useAuthStore } from '#/store';
@@ -50,20 +51,23 @@ async function submit(values: Record<string, unknown>) {
 }
 </script>
 <template>
-  <AuthenticationLogin
-    :form-schema="formSchema"
-    :loading="authStore.loginLoading"
-    :show-code-login="false"
-    :show-qrcode-login="false"
-    :show-forget-password="false"
-    :show-register="false"
-    :show-third-party-login="false"
-    :show-remember-me="true"
-    :username-storage-key="usernameStorageKey"
-    title="欢迎回来"
-    sub-title="请输入您的账号信息，登录管理工作台"
-    @submit="submit"
-    ><template #captcha
-      ><LoginCaptcha ref="captcha" v-model="captchaToken" /></template
-  ></AuthenticationLogin>
+  <div>
+    <SessionExitAlert />
+    <AuthenticationLogin
+      :form-schema="formSchema"
+      :loading="authStore.loginLoading"
+      :show-code-login="false"
+      :show-qrcode-login="false"
+      :show-forget-password="false"
+      :show-register="false"
+      :show-third-party-login="false"
+      :show-remember-me="true"
+      :username-storage-key="usernameStorageKey"
+      title="欢迎回来"
+      sub-title="请输入您的账号信息，登录管理工作台"
+      @submit="submit"
+      ><template #captcha
+        ><LoginCaptcha ref="captcha" v-model="captchaToken" /></template
+    ></AuthenticationLogin>
+  </div>
 </template>

@@ -9,8 +9,9 @@ import {
   ElMessage,
 } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
-import { useAccessStore, resetAllStores } from '@vben/stores';
+import { useAccessStore } from '@vben/stores';
 import { useRouter } from 'vue-router';
+import { useAuthStore } from '#/store';
 import { changePasswordApi } from '#/api/core/auth';
 const form = reactive({
   currentPassword: '',
@@ -21,6 +22,7 @@ const formRef = useTemplateRef<FormInstance>('formRef');
 const loading = ref(false);
 const message = ref('');
 const router = useRouter();
+const auth = useAuthStore();
 const rules: FormRules = {
   currentPassword: [
     { required: true, message: '请输入当前密码', trigger: 'blur' },
@@ -63,9 +65,9 @@ async function submit() {
       newPassword: form.newPassword,
     });
     form.currentPassword = form.newPassword = form.confirmPassword = '';
-    resetAllStores();
+
     ElMessage.success('密码已修改，请使用新密码登录');
-    await router.replace('/auth/login');
+    await auth.invalidateSession();
   } catch {
     message.value = '修改未完成，请检查当前密码后重试。输入已保留。';
   } finally {

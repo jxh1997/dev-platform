@@ -99,6 +99,22 @@ pnpm admin:init
 unset INIT_ADMIN_PASSWORD INIT_ADMIN_USERNAME
 ```
 
+管理员紧急恢复仅供拥有当前实例数据库操作权的维护者使用。先核对 `.env` 的实例标识、数据库目标，以及待恢复账号的 ID 和当前 `version`；该账号必须已经关联启用的受保护 `super-admin` 角色。命令不创建账号、不为普通账号提权，也不自动启用被停用的角色。
+
+依次输入目标 ID、版本、20—500 字符的单行恢复原因及隐藏的新密码（6—12 字符）；原因会进入审计，不得包含密码或令牌：
+
+```bash
+IFS= read -r RECOVER_ADMIN_ID
+IFS= read -r RECOVER_ADMIN_VERSION
+IFS= read -r RECOVER_ADMIN_REASON
+IFS= read -r -s RECOVER_ADMIN_PASSWORD
+export RECOVER_ADMIN_ID RECOVER_ADMIN_VERSION RECOVER_ADMIN_REASON RECOVER_ADMIN_PASSWORD
+pnpm admin:recover
+unset RECOVER_ADMIN_ID RECOVER_ADMIN_VERSION RECOVER_ADMIN_REASON RECOVER_ADMIN_PASSWORD
+```
+
+编译后的发行环境使用 `node dist/packages/database/src/cli.js admin-recover` 和同名环境变量。实例必须已完成迁移及初始化；恢复与系统主体审计在同一事务提交，旧会话全部失效，账号重新启用并强制改密。同版本竞争只允许一次成功。已提交的密码不自动恢复为旧密码，后续恢复必须使用新版本和新的审计原因；没有公网恢复接口。
+
 日常开发使用统一入口，按 MySQL → API → Web 的顺序启动：
 
 ```bash
@@ -139,6 +155,10 @@ pnpm test:integration --group transport --group records
 pnpm test:integration:run --group records
 # 测试入口自身的参数及环境保护回归，无需数据库
 pnpm exec tsx --test tests/integration-cli.test.ts
+# 认证故障／刷新专项，使用既有专用测试库
+pnpm test:auth
+# 初始化及恢复CLI专项，自建随机项目及专用卷，默认仅绑定本机13310
+pnpm test:auth-cli
 pnpm exec playwright install chromium
 pnpm test:e2e
 # 按现有规格文件定向；默认仍执行全部浏览器用例
@@ -148,7 +168,7 @@ pnpm test:e2e tests/e2e/authorization.spec.ts
 
 测试校验 APP_ENV、INSTANCE_ID、库名、账号和本机连接目标，仅清理本次随机创建的数据。集成测试包含权限、幂等、版本并发、审计失败回滚、精度及刷新复用；E2E 使用真实 API 验证登录、菜单、台账读写与重载恢复。测试 DB 首次迁移由集成测试执行，因此先运行集成测试再执行 E2E。
 
-集成测试分为 `transport`（传输与响应，3组）、`records`（台账范围与事务，7组）、`identity`（认证会话与系统授权，20组）。无参数默认全套；未知参数、未知分组与空值在连接数据库前失败。共用测试库的命令不能并行执行。CI 在本工作流构建后使用 `test:integration:run` 执行全套，仍保留完整 E2E。
+集成测试分为 `transport`（传输与响应，3组）、`records`（台账范围与事务，7组）、`identity`（认证会话与系统授权，26组）。无参数默认全套；未知参数、未知分组与空值在连接数据库前失败。共用测试库的命令不能并行执行。CI 在本工作流构建后使用 `test:integration:run` 执行全套，仍保留完整 E2E。CLI专项不使用 `.env.test` 的数据库，固定连接新建的本机隔离项目，结束后停止测试MySQL并保留卷；可用 `AUTH_TEST_DB_PORT` 指定未占用的本机端口，禁止使用13306—13309。
 
 ## 部署
 

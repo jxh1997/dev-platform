@@ -73,6 +73,17 @@ test.afterAll(async () => {
   if (db.isInitialized) await db.destroy();
 });
 test('真实登录、台账读写、刷新恢复与删除', async ({ page }) => {
+  const authEvents: string[] = [];
+  // 只记录路径与状态，不保存请求体、Cookie 或 Token，供组合运行的登录失败定位。
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/api/v1/auth/')) authEvents.push(`request:${path}`);
+  });
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith('/api/v1/auth/'))
+      authEvents.push(`response:${response.status()}:${path}`);
+  });
   const failedResources: string[] = [];
   page.on('response', (response) => {
     if (response.status() >= 500)
@@ -87,9 +98,18 @@ test('真实登录、台账读写、刷新恢复与删除', async ({ page }) => 
   await page.getByPlaceholder('请输入密码', { exact: true }).fill(password);
   await completeLoginSlider(page);
   await page.getByRole('button', { name: 'login', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: '设备台账', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: '设备台账', exact: true }))
+    .toBeVisible()
+    .catch((error: unknown) => {
+      console.log(
+        'LOGIN_DIAGNOSTICS',
+        JSON.stringify({
+          authEvents,
+          route: new URL(page.url()).hash.split('?')[0],
+        }),
+      );
+      throw error;
+    });
   await page.getByRole('button', { name: '新增设备' }).click();
   await page.getByRole('button', { name: '保存设备' }).click();
   await expect(

@@ -1,0 +1,352 @@
+{
+  "date": "2026-11-13",
+  "task": "DP-004",
+  "approval": "A-011",
+  "baselineCommit": "447dcbb40a0ebeb7defe5db3900023a19b137abe",
+  "changesCommitted": false,
+  "productionPublished": false,
+  "environment": {
+    "node": "24.22.2",
+    "pnpm": "10.33.4",
+    "mysql": "8.4.7",
+    "integrationDatabase": "dev_platform_test",
+    "cliDatabase": "dev_platform_auth_test",
+    "cliFinalProject": "dev-platform-auth-7c26082a",
+    "cliPort": 13310,
+    "cliServicesStopped": true,
+    "cliVolumesRetained": true
+  },
+  "checks": [
+    {
+      "name": "健康检查、未登录拒绝和统一响应",
+      "file": "tests/integration/transport.ts",
+      "tokenSha256": "e65ba651f90a5c0d43972a15efdfae175420064456fb9ce845d4fdcfb6ae6f68",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "JSON 解析与请求体限制返回明确错误",
+      "file": "tests/integration/transport.ts",
+      "tokenSha256": "53bf262452048c382a4bf2d5dd7893cf70e1cd696961ae46b48e77e2530082ec",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "GET/POST 白名单及方法覆盖拒绝",
+      "file": "tests/integration/transport.ts",
+      "tokenSha256": "4b13fdda3793b549779f8e0e2f5c9ab99c01ab5be0029558ecab64b3a0b83d47",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "输入白名单、分页、null 与未知字段校验",
+      "file": "tests/integration/records.ts",
+      "tokenSha256": "39027dd55d7e241744ed057592efc6835fcadf795ce73b6f19d285218323bbea",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "并发幂等新增与成功审计同事务",
+      "file": "tests/integration/records.ts",
+      "tokenSha256": "e24f4b7eb6e3bd8c24f3f19b651f2998fe631920d1971034c5f6e329bcb6d1dc",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "本人范围与全量查看不扩大修改权限",
+      "file": "tests/integration/records.ts",
+      "tokenSha256": "20f6baafbb5e7b74d48f0f3c8bc339263ed7cd93d41b640548c01b4a3229a10b",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "并发版本冲突与未传字段保留",
+      "file": "tests/integration/records.ts",
+      "tokenSha256": "dbad750ecb82a83215c846c0417414799ceff7889ccdc4f6688517505f0e256e",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "审计失败时业务更新回滚",
+      "file": "tests/integration/records.ts",
+      "tokenSha256": "649fb008c590d425fe7a10b6356fcb1a37449329c070ce3127a9fb7ad78b4418",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "BIGINT、DECIMAL 和 UTC 时刻往返无损",
+      "file": "tests/integration/records.ts",
+      "tokenSha256": "d2e30819da9b83be6f044c18f7fb179ba8a19cf4882d04952d74817d909edc77",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "软删除、版本检查和唯一编码保留",
+      "file": "tests/integration/records.ts",
+      "tokenSha256": "663a04a9e5fcfded491d0090efb30a49691fa40640af393fab75e16577c3ebc7",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "登录滑块缺失、伪造、跨浏览器、错误密码消耗和并发重放拒绝",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "e2e808b3fe56bbcf66d962b30b669f4118b11554e9cab25aefa73afdb58d5ace",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "真实身份、菜单与当前权限",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "f97cdc1c22bbdbf6cbc70d4357bce417d23d83899e67bb3f93b3645cc60fac46",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "强制改密和缺少功能权限拒绝",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "b32e94e6876baf57ee9df9a764528ac06fe170d5f450389ebf9ad76d36acd097",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "过期 Access 的明确业务码",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "9184a1c1c49ba2158bd61e251905180111ae04b3635f5f887006e1d6931028cb",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "刷新来源校验、轮换与旧令牌复用撤销",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "8aac7f8e74484bbe3cbf0109e1e20b1e14fe630dd6732aab5115098348dd4bd4",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "密码长度边界与历史密码兼容",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "7d6cf9863b1a1d568afceccd67cb22ebfceb7d206203322f8c819ae9e75c309e",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "改密撤销旧会话、退出撤销",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "2580ffcb10694ba2fcd68f4276d6ba639f4eafcb71b1f0259678633bad04f3c6",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "用户新增并发幂等及审计白名单",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "70233971d34f637983bdebb28fecb3cb31d52921d1832fed3fe615b48c01b5d8",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "全部系统路由：未登录 401、普通业务账号直连 403",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "f76ec2b13c64d27fd4524d9cfe0115de829142987e5983a6fb8b903407b825fc",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "用户白名单、标准化唯一、普通账号禁止授权及管理越权",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "0d98fa2cb00db2307e8850e76952288bc05b758a727c8b6a3457b63aab861489",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "多角色按操作合并：全量查看不能扩大本人修改，绕过页面仍受限",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "1d5d3aaa37d13cdb0f95de61d11754bb79b709e2a3a0cb62da674c6b0d3803b0",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "停用角色、替换用户角色后原 Access 即时按新授权拒绝",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "9339366945f7b05b6e2d3fe25ba7845bfea840a05753a0687a64b1f0bc3a592e",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "菜单与接口权限独立：仅导航不授予 API，移除导航不撤销 API",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "3b15ee30200ed04b922855088408d550eb955068881912b96f36dc2e15abe7e7",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "普通管理员不能管理管理员或通过自我角色变更提权",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "eb0674f98d8436f5f96548115887afdab9c5e9d5a96cc28e4c1edb53b2c27bdc",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "菜单白名单、危险外链、循环、深度与引用删除校验",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "dc4bc489d7c5cc456afbfe8cbe30efa16cb5a53fea4d6969a55d1dfbfc8e9476",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "用户并发版本、会话所有者与撤销即时生效",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "409fd4e81b0ab1fc334558db2dba0339a376352d56f93120f0b8f72ef6f315b8",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "禁用与重置撤销 Access 和 Refresh，重置用户强制改密",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "23db5950edb8c0f24c94cfffae6b55a41a699b6d5e985da26abd04733a5d46ad",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "关联角色不可删除，授权变更与审计同事务",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "5779577ac9ab91b1020b5c8d04a39b0f9306098608b57ccbdfac8e0d5b35da80",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "并发禁用最后两名超级管理员只能成功一次",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "2d95841f5a9fb0bbcead1d5694cdba65010f999c8a8783abe4ebd11b368d0340",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "并发解除最后两名超级管理员角色只能成功一次且不再有权操作",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "1d46747a28655b21d066bd23fadab4c0972e83bda5f7fbfdde427f20856e4ae5",
+      "inheritedFromDP003": false
+    },
+    {
+      "name": "滑块公开接口独立来源限流与重试提示",
+      "file": "tests/integration/identity.ts",
+      "tokenSha256": "8864fd999eb196a1cf427cd457e75ab5f55cba390be71eaffbe6ddafff09bff2",
+      "inheritedFromDP003": true
+    },
+    {
+      "name": "未知账号与错误密码使用相同错误且不创建成功会话",
+      "file": "tests/integration/auth-acceptance.ts",
+      "tokenSha256": "6dc52300fee934175f9b857c00e776cd683438d766ed06c083692b4e4359e16d",
+      "inheritedFromDP003": false
+    },
+    {
+      "name": "并发刷新仅一次轮换且旧凭证竞争撤销获胜会话",
+      "file": "tests/integration/auth-acceptance.ts",
+      "tokenSha256": "6c22069ce5b617a67cebe087ef6a732d37d75baa44391c46047eef6744f1ee2b",
+      "inheritedFromDP003": false
+    },
+    {
+      "name": "登录成功审计写入失败时会话一并回滚",
+      "file": "tests/integration/auth-acceptance.ts",
+      "tokenSha256": "944e92101db8bbc8806b0e050d99863dbdf8d0af62fa6a39e0ca664f0a5bd2bf",
+      "inheritedFromDP003": false
+    },
+    {
+      "name": "真实数据库连接池关闭时拒绝认证续期及就绪，恢复后可用",
+      "file": "tests/integration/auth-acceptance.ts",
+      "tokenSha256": "ea62000bc89772cb9d60f27c6144c5ddc87f4119c99f39b925cf4678f5b03130",
+      "inheritedFromDP003": false
+    },
+    {
+      "name": "错误密码达到账号限流后返回429与明确重试提示",
+      "file": "tests/integration/auth-acceptance.ts",
+      "tokenSha256": "81aea1ced1ea4734e675bce9e49278b7673b064ef444ad1c5f68126c5fe315c5",
+      "inheritedFromDP003": false
+    }
+  ],
+  "results": {
+    "original30CheckBodiesPreserved": true,
+    "integration": {
+      "command": "pnpm test:integration:run",
+      "exitCode": 0,
+      "passed": 36,
+      "summary": [
+        "PASS 健康检查、未登录拒绝和统一响应",
+        "PASS JSON 解析与请求体限制返回明确错误",
+        "PASS GET/POST 白名单及方法覆盖拒绝",
+        "GROUP transport: 3 组通过，1.17s",
+        "PASS 输入白名单、分页、null 与未知字段校验",
+        "PASS 并发幂等新增与成功审计同事务",
+        "PASS 本人范围与全量查看不扩大修改权限",
+        "PASS 并发版本冲突与未传字段保留",
+        "PASS 审计失败时业务更新回滚",
+        "PASS BIGINT、DECIMAL 和 UTC 时刻往返无损",
+        "PASS 软删除、版本检查和唯一编码保留",
+        "GROUP records: 7 组通过，3.08s",
+        "PASS 登录滑块缺失、伪造、跨浏览器、错误密码消耗和并发重放拒绝",
+        "PASS 真实身份、菜单与当前权限",
+        "PASS 强制改密和缺少功能权限拒绝",
+        "PASS 过期 Access 的明确业务码",
+        "PASS 刷新来源校验、轮换与旧令牌复用撤销",
+        "PASS 密码长度边界与历史密码兼容",
+        "PASS 改密撤销旧会话、退出撤销",
+        "PASS 用户新增并发幂等及审计白名单",
+        "PASS 全部系统路由：未登录 401、普通业务账号直连 403",
+        "PASS 用户白名单、标准化唯一、普通账号禁止授权及管理越权",
+        "PASS 多角色按操作合并：全量查看不能扩大本人修改，绕过页面仍受限",
+        "PASS 停用角色、替换用户角色后原 Access 即时按新授权拒绝",
+        "PASS 菜单与接口权限独立：仅导航不授予 API，移除导航不撤销 API",
+        "PASS 普通管理员不能管理管理员或通过自我角色变更提权",
+        "PASS 菜单白名单、危险外链、循环、深度与引用删除校验",
+        "PASS 用户并发版本、会话所有者与撤销即时生效",
+        "PASS 禁用与重置撤销 Access 和 Refresh，重置用户强制改密",
+        "PASS 关联角色不可删除，授权变更与审计同事务",
+        "PASS 并发禁用最后两名超级管理员只能成功一次",
+        "PASS 并发解除最后两名超级管理员角色只能成功一次且不再有权操作",
+        "PASS 未知账号与错误密码使用相同错误且不创建成功会话",
+        "PASS 并发刷新仅一次轮换且旧凭证竞争撤销获胜会话",
+        "PASS 登录成功审计写入失败时会话一并回滚",
+        "PASS 真实数据库连接池关闭时拒绝认证续期及就绪，恢复后可用",
+        "PASS 错误密码达到账号限流后返回429与明确重试提示",
+        "PASS 滑块公开接口独立来源限流与重试提示",
+        "GROUP identity: 26 组通过，25.31s",
+        "真实 MySQL 集成验证：36 组通过，29.55s"
+      ]
+    },
+    "cli": {
+      "command": "pnpm test:auth-cli",
+      "exitCode": 0,
+      "passed": 10,
+      "summary": [
+        "AUTH_CLI_PROJECT dev-platform-auth-7c26082a (volume retained; local port 13310)",
+        "PASS 待迁移结构拒绝恢复",
+        "PASS 迁移后未完成初始化拒绝恢复",
+        "PASS 两个CLI并发初始化只能创建一个管理员及一份成功审计",
+        "PASS 重复初始化与容器重启不修改已有管理员、密码或审计",
+        "PASS 缺少原因、非法ID／版本／密码、参数及原因含凭据均拒绝",
+        "PASS 拒绝普通账号及停用的超级管理员角色，不擅自提权",
+        "PASS 恢复审计失败时密码、会话、版本及授权代次全部回滚",
+        "PASS 同版本并发恢复仅成功一次，安全版本与审计各递增一次",
+        "PASS 恢复提交后旧Access与Refresh均拒绝，当前密码登录仍须改密",
+        "PASS 显式版本恢复已停用管理员，未创建账号或重写角色关系",
+        "真实MySQL认证CLI验证：10组通过"
+      ]
+    },
+    "e2eFull": {
+      "command": "pnpm test:e2e",
+      "exitCode": 1,
+      "passed": 12,
+      "failed": 1,
+      "failure": "Unsupported-lock test assumed an in-flight read must observe a later revocation; fixture corrected to issue new reads after both refreshes complete."
+    },
+    "e2eAffectedRetest": {
+      "command": "pnpm test:e2e tests/e2e/session.spec.ts -g '无Web Locks' --repeat-each=2",
+      "exitCode": 0,
+      "passed": 2,
+      "distinctScenarios": 1
+    },
+    "e2eCoverage": {
+      "distinctScenariosVerified": 13,
+      "fullSuiteRerunAfterFixtureOnlyChange": false,
+      "reuseBoundary": "Final backend-only classification change applies to uninitialized DataSource errors; the prior 12 browser passes and two targeted race passes cover unchanged normal-connection and HTTP401 paths."
+    },
+    "initialFrontendDefect": {
+      "initialSessionRunPassed": 4,
+      "initialSessionRunFailed": 2,
+      "fix": "Navigate to login when refresh fails after clearing the in-memory token.",
+      "targetedRetestPassed": 2
+    },
+    "schemaPreflight": "MigrationExecutor.getPendingMigrations avoids showMigrations implicit table creation; empty schema remains empty after refusal.",
+    "dependencyFailureContract": {
+      "exactStatus": 503,
+      "businessCode": "DEPENDENCY_UNAVAILABLE",
+      "bug": "BUG-20261113-003",
+      "apiCheck": "API 契约一致",
+      "normalAuditFailureStill500": true
+    }
+  },
+  "inputs": {
+    "packages/database/src/admin-recovery.ts": "4c7e8d622e10b96e05b4ec23b3fafcf6df2a58bc85af59e93be099fc3f655a0c",
+    "packages/database/src/cli.ts": "b8681c0acebd1f03ede61a20b5ec76c47e31d5c555f515300135d100ffa79499",
+    "apps/admin-web/src/api/request.ts": "5f094ecbfb9795ff4564f91ad575aa3c6fdddaf6f0a9c6b3aff38cb67090916e",
+    "tests/auth-cli.ts": "ba50e60b0b583b276f27151b1b96b25deb5cadb5ceaab7da755888dfa0f2cb9f",
+    "tests/auth-acceptance.ts": "831341c2dc2fd457634893879294012a5a4ee34e6bfd1e293be7f856495c55df",
+    "tests/integration/identity.ts": "d49b81e614335bcd5dfc0ea45fb1cdd697da057f022ac6dfb6a9e7c2f50cd175",
+    "tests/integration/auth-acceptance.ts": "d475e859f5beca1a2c587ae614d9413d93e86ab8a657289c53f255f42459dff4",
+    "tests/helpers/integration-groups.ts": "4e68cbf2ad9955ac02846cc9cd6900d4c1d0a656bba658cdd48edb259dab1144",
+    "tests/e2e/session.spec.ts": "126456f564369aaa9054ff7844ba66346c2a911b8981bd4ee6bcf9323902ad64",
+    "deployment/compose.auth-test.yaml": "03a22a66d15ff46408ad20e79f88732f50b7e06fc6f5064338db27ee55ec8230",
+    "package.json": "0702224ecd3b07a7338a236c7bcedeb4b83a1e4edca511fdee8182f8eb9c0515",
+    "apps/server/src/application.ts": "75ee035cd4a00c57ebb52c98e886881a1a8c6f6704d334144e2866f285e6e5dc"
+  }
+}

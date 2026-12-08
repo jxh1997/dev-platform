@@ -6,6 +6,7 @@ x-server: &server
     INSTANCE_ID: ${INSTANCE_ID:?required}
     APP_ORIGIN: ${APP_ORIGIN:?required}
     JWT_SECRET: ${JWT_SECRET:?required}
+    TRUSTED_PROXY_IPS: ${PROXY_WEB_IP:-172.30.42.2}
     DB_USERNAME: ${DB_USERNAME:?required}
     DB_PASSWORD: ${DB_PASSWORD:?required}
     DB_DATABASE: ${DB_DATABASE:?required}
@@ -42,6 +43,7 @@ services:
     restart: "no"
   server:
     <<: *server
+    networks: [private, proxy]
     build:
       context: ..
       dockerfile: deployment/Dockerfile.server
@@ -59,6 +61,9 @@ services:
     read_only: true
     tmpfs: ["/tmp"]
   web:
+    environment:
+      PROXY_GATEWAY_IP: ${PROXY_GATEWAY_IP:-172.30.42.1}
+      NGINX_ENVSUBST_FILTER: ^PROXY_GATEWAY_IP$
     image: dev-platform-web:0.1.0-alpha.1
     build:
       context: ..
@@ -67,7 +72,9 @@ services:
     depends_on:
       server: { condition: service_healthy }
     restart: unless-stopped
-    networks: [private]
+    networks:
+      proxy:
+        ipv4_address: ${PROXY_WEB_IP:-172.30.42.2}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     healthcheck:
@@ -77,5 +84,10 @@ services:
       retries: 10
 networks:
   private:
+  proxy:
+    ipam:
+      config:
+        - subnet: ${PROXY_NETWORK_SUBNET:-172.30.42.0/24}
+          gateway: ${PROXY_GATEWAY_IP:-172.30.42.1}
 volumes:
   mysql-data:

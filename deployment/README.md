@@ -16,7 +16,7 @@
 2. 根目录执行 `APP_ORIGIN=https://实际域名 pnpm env:init --deployment`；生成 `deployment/.env`（600 权限、随机秘密），实例名等配置在此维护，禁止提交。
 3. 执行 `docker compose --env-file deployment/.env -f deployment/compose.yaml config --quiet`。不要把展开后的完整 Compose 输出复制到工单，展开内容包含秘密。
 4. 执行 `docker compose --env-file deployment/.env -f deployment/compose.yaml up -d --build --wait`。迁移容器在 MySQL 健康后执行，Server 等待其成功。迁移失败时停止发布、检查实际 DDL 状态，以新增迁移前滚或从备份恢复；不重写已执行迁移。
-5. 宿主 HTTPS 代理将请求转到 `http://127.0.0.1:8080`，保留浏览器 Origin 和 Host，设置合理超时和请求体限制。容器 Nginx 转发 /api/v1，静态页面同源访问 API。生产 Secure Cookie 不支持通过 HTTP 直接登录。
+5. 宿主 HTTPS 代理将请求转到 `http://127.0.0.1:8080`，保留浏览器 Origin 和 Host，必须用真实连接地址覆盖 `X-Forwarded-For`（Nginx 使用 `proxy_set_header X-Forwarded-For $remote_addr;`，不可追加用户传入值），设置合理超时和请求体限制。容器 Nginx 转发 /api/v1，静态页面同源访问 API。生产 Secure Cookie 不支持通过 HTTP 直接登录。
 6. 用隐藏输入设置单次 `INIT_ADMIN_USERNAME` 和 `INIT_ADMIN_PASSWORD`，执行：
 
 ```bash
@@ -45,3 +45,13 @@ unset INIT_ADMIN_USERNAME INIT_ADMIN_PASSWORD
 两个 Dockerfile 默认从固定 Node 镜像构建，先按各工作区 manifest 冻结安装，再复制源码并执行依赖重建／stub 和应用构建。新增工作区时同步 manifest COPY 清单。
 
 `BUILD_BASE_IMAGE` 可指定受控的、相同 Node 版本的预备依赖缓存镜像；本次网络下载停滞时使用本机 pnpm 的原始内容缓存完成容器内 `--offline --frozen-lockfile` 校验，保存为 `dev-platform-dependency-cache:verified`，再用于容器构建。缓存不发布，默认干净构建仍使用 Dockerfile 的 Node 基底和冻结锁文件。
+
+## 真实来源与认证限流
+
+Server 默认不信任任何转发头；独立部署时通过 `TRUSTED_PROXY_IPS` 指定直连代理的明确 IP 列表（逗号分隔），不接受全信任、固定跳数或网段。直连客户端更换 `X-Forwarded-For` 不能改变限流来源。
+
+Compose 使用独立 proxy 网络：Nginx 固定地址 `PROXY_WEB_IP`（默认 `172.30.42.2`），Server 只信任该地址。Nginx 只信任 `PROXY_GATEWAY_IP`（默认 `172.30.42.1`）提供的来源，再覆盖转发给 Server 的地址；该网关对应宿主 HTTPS 代理。Web 端口必须继续仅绑定回环地址，宿主代理必须覆盖来源头。多层代理或 Docker 运行时的实际来源不同，应先明确实际直连地址并验证，不得改成全信任。
+
+网络与已有网络冲突时，成套调整 `PROXY_NETWORK_SUBNET`、`PROXY_WEB_IP`、`PROXY_GATEWAY_IP`，地址必须在该网段内且互不冲突。`deployment/nginx/default.conf` 是入口脚本渲染的模板，不能直接作为未渲染配置挂载；Web 镜像只替换 `PROXY_GATEWAY_IP`，保留 Nginx 自身变量。
+
+本地回归：先 `pnpm build:server`，再 `pnpm exec tsx --test tests/proxy.test.ts`；有 Docker 和本地 Node／Nginx 镜像时执行 `pnpm exec tsx tests/proxy-deployment.ts`，使用独立临时网络（`172.30.43.0/24`）及容器，结束后清理本次资源，不连接数据库。

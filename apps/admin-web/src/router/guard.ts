@@ -11,6 +11,7 @@ import { accessRoutes, coreRouteNames } from '#/router/routes';
 import { useAuthStore } from '#/store';
 
 import { generateAccess } from './access';
+import { sessionRevision } from '#/store/session-state';
 
 /**
  * 通用守卫配置
@@ -54,7 +55,11 @@ function setupAccessGuard(router: Router) {
 
     // 基本路由，这些路由不需要进入权限拦截
     if (coreRouteNames.includes(to.name as string)) {
-      if (to.path === LOGIN_PATH && accessStore.accessToken) {
+      if (
+        to.path === LOGIN_PATH &&
+        accessStore.accessToken &&
+        !authStore.loginLoading
+      ) {
         return decodeURIComponent(
           (to.query?.redirect as string) ||
             userStore.userInfo?.homePath ||
@@ -87,16 +92,23 @@ function setupAccessGuard(router: Router) {
       return to;
     }
 
+    // 登录准备期间不能由其他导航提前进入业务页。
+    if (authStore.loginLoading && !accessStore.isAccessChecked) return false;
+
     // 是否已经生成过动态路由
     if (accessStore.isAccessChecked) {
       return true;
     }
 
+    const revision = sessionRevision();
     // 生成路由表
     // 当前登录用户拥有的角色标识列表
     const userInfo = userStore.userInfo || (await authStore.fetchUserInfo());
-    accessStore.setAccessCodes(await getAccessCodesApi());
-    if (userInfo.mustChangePassword) return { path: '/auth/change-password', replace: true };
+    const codes = await getAccessCodesApi();
+    if (revision !== sessionRevision()) return false;
+    accessStore.setAccessCodes(codes);
+    if (userInfo.mustChangePassword)
+      return { path: '/auth/change-password', replace: true };
     const userRoles = userInfo.roles ?? [];
 
     // 生成菜单和路由
@@ -107,6 +119,7 @@ function setupAccessGuard(router: Router) {
       routes: accessRoutes,
     });
 
+    if (revision !== sessionRevision()) return false;
     // 保存菜单信息和路由信息
     accessStore.setAccessMenus(accessibleMenus);
     accessStore.setAccessRoutes(accessibleRoutes);

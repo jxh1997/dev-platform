@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
+import { isIP } from 'node:net';
 import {
   Catch,
   ExceptionFilter,
@@ -20,19 +21,22 @@ import { map } from 'rxjs/operators';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { z } from 'zod';
-import { DataSource } from 'typeorm';
+import { DataSource, TypeORMError } from 'typeorm';
 import type { AppRequest } from '../../../packages/backend-modules/src/common/http';
 import { AppModule } from './composition/app.module';
 
 @Catch()
 class SafeExceptionFilter implements ExceptionFilter {
+  constructor(private readonly db: DataSource) {}
+
   catch(error: unknown, host: ArgumentsHost) {
     const req = host.switchToHttp().getRequest<AppRequest>();
     const res = host.switchToHttp().getResponse<Response>();
     const known = error instanceof HttpException;
     const dependency =
       error instanceof Error &&
-      (/QueryFailedError|Connection|Driver|EntityNotFound/.test(error.name) ||
+      ((error instanceof TypeORMError && !this.db.isInitialized) ||
+        /QueryFailedError|Connection|Driver|EntityNotFound/.test(error.name) ||
         ('code' in error &&
           [
             'ECONNREFUSED',
@@ -124,6 +128,14 @@ class EnvelopeInterceptor implements NestInterceptor {
   }
 }
 
+export function trustedProxyIps(value = process.env.TRUSTED_PROXY_IPS ?? '') {
+  if (!value.trim()) return [];
+  const ips = value.split(',').map((ip) => ip.trim());
+  if (ips.some((ip) => !isIP(ip)))
+    throw new Error('TRUSTED_PROXY_IPS 仅允许逗号分隔的明确代理 IP 地址');
+  return ips;
+}
+
 export function validateRuntime() {
   const parsed = z
     .object({
@@ -161,6 +173,7 @@ export function validateRuntime() {
 }
 
 export async function createApplication(exportOnly = false) {
+  const proxies = trustedProxyIps();
   if (exportOnly) process.env.OPENAPI_EXPORT = 'true';
   else {
     if (process.env.OPENAPI_EXPORT)
@@ -171,6 +184,8 @@ export async function createApplication(exportOnly = false) {
     logger: exportOnly ? false : ['error', 'warn', 'log'],
     bodyParser: false,
   });
+  // 只信任直接连接的指定代理；不使用全信任或固定跳数，避免直连伪造来源。
+  app.set('trust proxy', proxies);
   const express = await import('express');
   app.use((req: AppRequest, res: Response, next: NextFunction) => {
     req.requestId = randomUUID();
@@ -205,7 +220,7 @@ export async function createApplication(exportOnly = false) {
       const now = Date.now();
       for (const [key, value] of limits)
         if (value.until <= now) limits.delete(key);
-      // 服务仅部署单实例；按来源和账号分别限流，不信任客户端转发头。
+      // 单实例内按可信代理解析出的来源和账号分别限流。
       const account =
         typeof req.body?.username === 'string'
           ? req.body.username.trim().toLowerCase().slice(0, 64)
@@ -252,7 +267,7 @@ export async function createApplication(exportOnly = false) {
       validationError: { target: false, value: false },
     }),
   );
-  app.useGlobalFilters(new SafeExceptionFilter());
+  app.useGlobalFilters(new SafeExceptionFilter(app.get(DataSource)));
   app.useGlobalInterceptors(new EnvelopeInterceptor());
   app.enableShutdownHooks();
   await app.init();

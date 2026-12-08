@@ -1,7 +1,9 @@
+import { runAuthAcceptance } from './auth-acceptance';
 import { strict as assert } from 'node:assert';
 import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import {
+  User,
   Role,
   UserRole,
   RolePermission,
@@ -925,6 +927,54 @@ export async function runIdentity(context: IntegrationContext) {
     });
     assert.equal(protectedRole.body.businessCode, 'LAST_SUPER_ADMIN');
   });
+  await check(
+    '并发解除最后两名超级管理员角色只能成功一次且不再有权操作',
+    async () => {
+      const first = await user('role_race_a', {});
+      const second = await user('role_race_b', {});
+      await db.getRepository(UserRole).insert([
+        { userId: first.id, roleId: superRole.id },
+        { userId: second.id, roleId: superRole.id },
+      ]);
+      // Retire only the two synthetic roots from the preceding fixture; no real admin is touched.
+      for (const actor of [root, root2])
+        await db
+          .getRepository(User)
+          .update({ id: actor.id }, { enabled: false });
+      const results = await Promise.all(
+        [first, second].map((actor) =>
+          call(`/system/users/${actor.id}/assign-role`, {
+            token: actor.token,
+            body: { version: 1, roleIds: [] },
+          }),
+        ),
+      );
+      assert.deepEqual(
+        results.map((result) => result.status).sort(),
+        [200, 409],
+      );
+      const revoked = results[0]!.status === 200 ? first : second;
+      const survivor = results[0]!.status === 409 ? first : second;
+      assert.equal(
+        (await call('/system/users', { token: revoked.token })).status,
+        403,
+      );
+      assert.equal(
+        (await call('/system/users', { token: survivor.token })).status,
+        200,
+      );
+      assert.equal(
+        (
+          await call(`/system/users/${survivor.id}/assign-role`, {
+            token: survivor.token,
+            body: { version: 1, roleIds: [] },
+          })
+        ).body.businessCode,
+        'LAST_SUPER_ADMIN',
+      );
+    },
+  );
+  await runAuthAcceptance(context);
   await check('滑块公开接口独立来源限流与重试提示', async () => {
     let limited = false;
     for (let i = 0; i < 121; i++) {

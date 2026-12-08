@@ -77,4 +77,4 @@
 
 - [glibc状态复核与暂缓处置](verification/2026-11-13-glibc-status-review.md)：保留评级来源、未修复事实及发布阻断。
 - [DP-003测试分组验证](verification/2026-11-13-dp003-test-groups.md)：三个独立分组、默认全套及入口保护的本地验证。
-- [DP-004认证与会话验收方案](plans/2026-11-13-dp004-auth-acceptance.md)：待用户确认，尚未实施。
+- [DP-004认证与会话验收方案](plans/2026-11-13-dp004-auth-acceptance.md)：A-011已批准、已实现并完成本地验证；[交接与验收证据](verification/2026-11-13-dp004-auth-acceptance.md)。
