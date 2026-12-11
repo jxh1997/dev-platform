@@ -485,7 +485,9 @@ export class SystemService {
         fail(400, 'VALIDATION_FAILED', '权限重复、未注册或已停用');
       if (
         codes.some((code) =>
-          /system:(role|menu|permission):|system:user:assign-role/.test(code),
+          /system:(role|menu|permission|department):|system:user:assign-role/.test(
+            code,
+          ),
         )
       )
         fail(403, 'AUTHZ_DENIED', '角色授权及系统安全权限仅由超级管理员持有');

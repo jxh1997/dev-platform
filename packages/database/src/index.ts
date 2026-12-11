@@ -20,3 +20,5 @@ export {
 export { permissionRegistry, pageRegistry } from './authorization-registry';
 
 export { runDatabaseMigrations } from './migration-recovery/run-migrations';
+
+export { Department } from './entities/system/department.entity';

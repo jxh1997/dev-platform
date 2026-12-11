@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '../use-unsaved-changes';
-import { reactive, ref, useTemplateRef } from 'vue';
+import { nextTick, reactive, ref, useTemplateRef } from 'vue';
 import {
   ElButton,
   ElDialog,
@@ -9,7 +9,6 @@ import {
   ElInput,
   ElSwitch,
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from 'element-plus';
@@ -41,11 +40,12 @@ const rules: FormRules = {
 };
 let creationKey = '';
 let initial = '';
-useUnsavedChanges(
+const { confirmDiscard } = useUnsavedChanges(
   () => visible.value && initial !== JSON.stringify(draft),
   () => saving.value,
 );
 function open(role?: ManagedRole) {
+  if (saving.value) return;
   creationKey = crypto.randomUUID();
   current.value = role;
   Object.assign(draft, {
@@ -59,25 +59,20 @@ function open(role?: ManagedRole) {
 async function close(done: () => void) {
   if (saving.value) return;
   if (initial !== JSON.stringify(draft)) {
-    try {
-      await ElMessageBox.confirm('未保存的角色修改将丢失。', '放弃修改？', {
-        confirmButtonText: '放弃修改',
-        cancelButtonText: '继续编辑',
-      });
-    } catch {
-      return;
-    }
+    if (!(await confirmDiscard('未保存的角色修改将丢失。'))) return;
   }
   done();
 }
 async function save() {
   if (saving.value) return;
-  if (!(await form.value?.validate().catch(() => false))) {
-    form.value?.$el.querySelector('.is-error input')?.focus();
-    return;
-  }
   saving.value = true;
   try {
+    if (!(await form.value?.validate().catch(() => false))) {
+      saving.value = false;
+      await nextTick();
+      form.value?.$el.querySelector('.is-error input')?.focus();
+      return;
+    }
     if (current.value)
       await systemApi.updateRole(current.value.id, {
         version: current.value.version,
@@ -110,6 +105,7 @@ defineExpose({ open });
     :close-on-press-escape="!saving"
     @closed="form?.clearValidate()"
     ><ElForm
+      :disabled="saving"
       ref="form"
       :model="draft"
       :rules="rules"
@@ -118,7 +114,7 @@ defineExpose({ open });
       ><ElFormItem label="角色编码" prop="code"
         ><ElInput
           v-model="draft.code"
-          :disabled="!!current"
+          :disabled="saving || !!current"
           autocomplete="off"
           :spellcheck="false" /></ElFormItem
       ><ElFormItem label="角色名称" prop="name"

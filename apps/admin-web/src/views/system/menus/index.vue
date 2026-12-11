@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue';
+import { useListDeletion } from '#/composables/use-list-deletion';
+import { useTemplateRef } from 'vue';
 import { Page } from '@vben/common-ui';
 import {
   ElAlert,
@@ -8,17 +9,27 @@ import {
   ElPagination,
   ElTable,
   ElTableColumn,
-  ElMessageBox,
-  ElMessage,
 } from 'element-plus';
 import { systemApi, type ManagedMenu } from '#/api/system';
 import { useSystemList } from '../use-system-list';
 import MenuEditor from './menu-editor.vue';
-const { items, total, loading, error, query, load } = useSystemList(
-  systemApi.menus,
+const { items, total, loading, error, query, load, invalidate } = useSystemList(
+  (params, isLatest) => {
+    const current = captureCurrent();
+    return systemApi.menus(params, () => current() && isLatest());
+  },
 );
 const editor = useTemplateRef<InstanceType<typeof MenuEditor>>('editor');
-const pending = ref('');
+const {
+  pending,
+  run: deleteItem,
+  captureCurrent,
+} = useListDeletion({
+  request: systemApi.deleteMenu,
+  reload: () => load(),
+  invalidate: () => invalidate(),
+  success: '菜单已删除',
+});
 const labels = {
   page: '页面',
   directory: '目录',
@@ -26,29 +37,12 @@ const labels = {
   link: '外链',
 };
 async function remove(menu: ManagedMenu) {
-  try {
-    await ElMessageBox.confirm(
-      `删除「${menu.title}」？存在子节点或角色引用时无法删除。`,
-      '确认删除菜单',
-      {
-        confirmButtonText: '确认删除',
-        cancelButtonText: '取消',
-        type: 'warning',
-      },
-    );
-  } catch {
-    return;
-  }
-  pending.value = menu.id;
-  try {
-    await systemApi.deleteMenu(menu.id, menu.version);
-    ElMessage.success('菜单已删除');
-    await load();
-  } catch {
-    /* 统一错误提示 */
-  } finally {
-    pending.value = '';
-  }
+  await deleteItem({
+    id: menu.id,
+    version: menu.version,
+    title: '确认删除菜单',
+    message: `删除「${menu.title}」？存在子节点或角色引用时无法删除。`,
+  });
 }
 </script>
 <template>

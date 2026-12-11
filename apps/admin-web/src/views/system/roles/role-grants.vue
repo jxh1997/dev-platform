@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '../use-unsaved-changes';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import {
   ElAlert,
   ElButton,
@@ -13,7 +13,6 @@ import {
   ElTable,
   ElTableColumn,
   ElMessage,
-  ElMessageBox,
 } from 'element-plus';
 import {
   allOptions,
@@ -37,12 +36,25 @@ const unavailable = computed(() =>
   grants.value.filter((g) => !available.value.some((p) => p.code === g.code)),
 );
 let initial = '';
-useUnsavedChanges(
+let optionsRequest = 0;
+watch(
+  visible,
+  (open) => {
+    if (!open) optionsRequest++;
+  },
+  { flush: 'sync' },
+);
+onBeforeUnmount(() => {
+  optionsRequest++;
+});
+const { confirmDiscard } = useUnsavedChanges(
   () =>
     visible.value && initial !== JSON.stringify([grants.value, menuIds.value]),
   () => saving.value,
 );
 async function open(value: ManagedRole) {
+  if (saving.value) return;
+  const request = ++optionsRequest;
   role.value = value;
   grants.value = value.permissions.map((g) => ({ ...g }));
   menuIds.value = [...value.menuIds];
@@ -55,18 +67,23 @@ async function open(value: ManagedRole) {
       systemApi.permissions(),
       allOptions(systemApi.menus),
     ]);
+    if (request !== optionsRequest) return;
     available.value = p.filter(
       (p) =>
-        !/system:(role|menu|permission):|system:user:assign-role/.test(p.code),
+        !/system:(role|menu|permission|department):|system:user:assign-role/.test(
+          p.code,
+        ),
     );
     menus.value = m;
   } catch {
+    if (request !== optionsRequest) return;
     error.value = '授权选项加载失败，请关闭后重试。';
   } finally {
-    loading.value = false;
+    if (request === optionsRequest) loading.value = false;
   }
 }
 function toggle(code: string, checked: boolean) {
+  if (saving.value || loading.value || error.value) return;
   grants.value = checked
     ? [...grants.value, { code, scope: 'SELF' }]
     : grants.value.filter((g) => g.code !== code);
@@ -75,20 +92,14 @@ function scope(code: string) {
   return grants.value.find((g) => g.code === code)?.scope ?? 'SELF';
 }
 function setScope(code: string, value: 'ALL' | 'SELF') {
+  if (saving.value || loading.value || error.value) return;
   const grant = grants.value.find((g) => g.code === code);
   if (grant) grant.scope = value;
 }
 async function close(done: () => void) {
   if (saving.value) return;
   if (initial !== JSON.stringify([grants.value, menuIds.value])) {
-    try {
-      await ElMessageBox.confirm('未保存的授权变更将丢失。', '放弃修改？', {
-        confirmButtonText: '放弃修改',
-        cancelButtonText: '继续编辑',
-      });
-    } catch {
-      return;
-    }
+    if (!(await confirmDiscard('未保存的授权变更将丢失。'))) return;
   }
   done();
 }
@@ -134,13 +145,14 @@ defineExpose({ open });
       type="warning"
       :closable="false"
     />
-    <ElForm label-position="top"
+    <ElForm :disabled="saving" label-position="top"
       ><ElFormItem label="导航分配（全量替换）"
         ><ElSelect
           v-model="menuIds"
           multiple
           filterable
           aria-label="导航分配"
+          :disabled="saving || loading || !!error"
           :loading="loading"
           style="width: 100%"
           ><ElOption
@@ -161,6 +173,7 @@ defineExpose({ open });
       <ElTableColumn label="授予" width="70"
         ><template #default="{ row }"
           ><ElCheckbox
+            :disabled="saving || loading || !!error"
             :model-value="selected.has(row.code)"
             :aria-label="`授予 ${row.code}`"
             @change="(value) => toggle(row.code, !!value)" /></template
@@ -174,7 +187,7 @@ defineExpose({ open });
         ><template #default="{ row }"
           ><ElSelect
             :model-value="scope(row.code)"
-            :disabled="!selected.has(row.code)"
+            :disabled="saving || loading || !!error || !selected.has(row.code)"
             :aria-label="`${row.code} 数据范围`"
             @change="(value) => setScope(row.code, value)"
             ><ElOption label="本人" value="SELF" /><ElOption

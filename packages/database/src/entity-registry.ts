@@ -15,7 +15,9 @@ import {
 import { Session } from './entities/system/session.entity';
 import { Audit, Idempotency } from './entities/system/audit.entity';
 import { DemoRecord } from './entities/demo/record.entity';
+import { Department } from './entities/system/department.entity';
 export const entities = [
+  Department,
   Role,
   RegisteredPermission,
   UserRole,

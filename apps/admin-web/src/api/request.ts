@@ -1,9 +1,26 @@
+import type { RequestClientConfig } from '@vben/request';
 import { useAppConfig } from '@vben/hooks';
 import { defaultResponseInterceptor, RequestClient } from '@vben/request';
 import { useAccessStore } from '@vben/stores';
 import { ElMessage } from 'element-plus';
 import { refreshTokenApi } from './core/auth';
 import { sessionRevision } from '#/store/session-state';
+/** 可选的页面提示范围；不跳过认证失效或续期处理。 */
+export function requestFeedback(
+  shouldPresentError?: () => boolean,
+): RequestClientConfig & { shouldPresentError?: () => boolean } {
+  return { shouldPresentError };
+}
+function canPresentError(config: unknown) {
+  if (
+    !config ||
+    typeof config !== 'object' ||
+    !('shouldPresentError' in config)
+  )
+    return true;
+  const predicate = config.shouldPresentError;
+  return typeof predicate !== 'function' || Boolean(predicate());
+}
 const requestRevisions = new WeakMap<object, number>();
 async function invalidateSession() {
   const revision = sessionRevision();
@@ -62,7 +79,8 @@ requestClient.addResponseInterceptor({
             ...config,
             headers: { ...config.headers, 'X-DevPlatform-Retried': '1' },
           });
-        ElMessage.warning('登录凭证已续期，请重试原操作');
+        if (canPresentError(config))
+          ElMessage.warning('登录凭证已续期，请重试原操作');
       } catch (refreshError: unknown) {
         // RequestClient 已将错误响应解包；网络错误没有 businessCode。
         const refreshCode =
@@ -81,7 +99,8 @@ requestClient.addResponseInterceptor({
           if (requestRevisions.get(config) === sessionRevision())
             await invalidateSession();
         } else {
-          ElMessage.error('登录续期暂不可用，请稍后重试');
+          if (canPresentError(config))
+            ElMessage.error('登录续期暂不可用，请稍后重试');
         }
         throw refreshError;
       }
@@ -92,9 +111,10 @@ requestClient.addResponseInterceptor({
     ) {
       await invalidateSession();
     }
-    ElMessage.error(
-      error.response?.data?.message || '请求失败，请检查连接后重试',
-    );
+    if (canPresentError(config))
+      ElMessage.error(
+        error.response?.data?.message || '请求失败，请检查连接后重试',
+      );
     throw error;
   },
 });

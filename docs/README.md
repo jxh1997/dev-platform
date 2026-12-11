@@ -78,3 +78,13 @@
 - [glibc状态复核与暂缓处置](verification/2026-11-13-glibc-status-review.md)：保留评级来源、未修复事实及发布阻断。
 - [DP-003测试分组验证](verification/2026-11-13-dp003-test-groups.md)：三个独立分组、默认全套及入口保护的本地验证。
 - [DP-004认证与会话验收方案](plans/2026-11-13-dp004-auth-acceptance.md)：A-011已批准、已实现并完成本地验证；[交接与验收证据](verification/2026-11-13-dp004-auth-acceptance.md)。
+
+- [DP-005 部门树模块](modules/system/departments/README.md) · [批准范围](plans/2026-12-09-dp005-departments.md) · [本地验证](verification/2026-12-09-dp005-departments.md)。用户部门与五种范围仍属于后续 DP-006—008。
+
+- [DP-005 迁移边界复查](verification/2026-12-09-dp005-review.md)：主链路专项通过；索引元数据顺序和字符集恢复校验两项问题已完成[补修与验证](verification/2026-12-09-dp005-migration-fix.md)。
+
+- [DP-005 页面状态复查](verification/2026-12-09-dp005-ui-review.md)：保存期间输入丢弃、会话结束后关闭确认框遮挡登录两项问题已完成[修复与验证](verification/2026-12-11-editor-lifecycle-fix.md)。
+
+- [列表页删除确认复查](verification/2026-12-11-page-confirm-review.md)：部门删除确认在会话结束后残留并阻塞登录，D1 待修；编辑弹窗修复结论保持独立。
+
+- [四类列表确认扩大复查](verification/2026-12-11-list-confirmation-review.md) · [D1／D2修复方案](plans/2026-12-11-list-confirmation-fix.md)：覆盖会话、程序导航、缓存生命周期与台账删除防重复，已完成[修复与验证](verification/2026-12-11-list-confirmation-fix.md)。

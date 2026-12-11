@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue';
+import { useListDeletion } from '#/composables/use-list-deletion';
+import { useTemplateRef } from 'vue';
 import { Page } from '@vben/common-ui';
 import {
   ElAlert,
@@ -9,43 +10,36 @@ import {
   ElTable,
   ElTableColumn,
   ElTag,
-  ElMessage,
-  ElMessageBox,
 } from 'element-plus';
 import { systemApi, type ManagedRole } from '#/api/system';
 import { useSystemList } from '../use-system-list';
 import RoleEditor from './role-editor.vue';
 import RoleGrants from './role-grants.vue';
-const { items, total, loading, error, query, load } = useSystemList(
-  systemApi.roles,
+const { items, total, loading, error, query, load, invalidate } = useSystemList(
+  (params, isLatest) => {
+    const current = captureCurrent();
+    return systemApi.roles(params, () => current() && isLatest());
+  },
 );
 const editor = useTemplateRef<InstanceType<typeof RoleEditor>>('editor'),
   grants = useTemplateRef<InstanceType<typeof RoleGrants>>('grants');
-const pending = ref('');
+const {
+  pending,
+  run: deleteItem,
+  captureCurrent,
+} = useListDeletion({
+  request: systemApi.deleteRole,
+  reload: () => load(),
+  invalidate: () => invalidate(),
+  success: '角色已删除',
+});
 async function remove(role: ManagedRole) {
-  try {
-    await ElMessageBox.confirm(
-      `删除「${role.name}」？有关联用户时无法删除。`,
-      '确认删除角色',
-      {
-        confirmButtonText: '确认删除',
-        cancelButtonText: '取消',
-        type: 'warning',
-      },
-    );
-  } catch {
-    return;
-  }
-  pending.value = role.id;
-  try {
-    await systemApi.deleteRole(role.id, role.version);
-    ElMessage.success('角色已删除');
-    await load();
-  } catch {
-    /* 统一错误提示 */
-  } finally {
-    pending.value = '';
-  }
+  await deleteItem({
+    id: role.id,
+    version: role.version,
+    title: '确认删除角色',
+    message: `删除「${role.name}」？有关联用户时无法删除。`,
+  });
 }
 </script>
 <template>

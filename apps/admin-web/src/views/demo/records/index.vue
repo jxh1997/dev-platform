@@ -8,13 +8,12 @@ import {
   ElButton,
   ElEmpty,
   ElInput,
-  ElMessage,
-  ElMessageBox,
   ElPagination,
   ElTable,
   ElTableColumn,
   ElTag,
 } from 'element-plus';
+import { useListDeletion } from '#/composables/use-list-deletion';
 import { recordsApi, type RecordItem } from '#/api/demo/records';
 import RecordEditor from './record-editor.vue';
 const editor = useTemplateRef<InstanceType<typeof RecordEditor>>('editor');
@@ -27,15 +26,32 @@ const query = reactive({ page: 1, pageSize: 20, name: '' });
 const loading = ref(false);
 const loadError = ref('');
 let sequence = 0;
+const {
+  pending,
+  run: deleteItem,
+  captureCurrent,
+} = useListDeletion({
+  request: recordsApi.remove,
+  reload: () => load(),
+  invalidate: () => {
+    sequence++;
+    loading.value = false;
+  },
+  success: '已删除',
+});
 async function load() {
   const request = ++sequence;
   loading.value = true;
   loadError.value = '';
   try {
-    const result = await recordsApi.list({
-      ...query,
-      name: query.name || undefined,
-    });
+    const current = captureCurrent();
+    const result = await recordsApi.list(
+      {
+        ...query,
+        name: query.name || undefined,
+      },
+      () => current() && request === sequence,
+    );
     if (request === sequence) {
       items.value = result.list;
       total.value = result.total;
@@ -48,26 +64,12 @@ async function load() {
   }
 }
 async function remove(item: RecordItem) {
-  try {
-    await ElMessageBox.confirm(
-      `删除「${item.name}」后将从有效台账中移除，编码仍不可复用。`,
-      '确认删除',
-      {
-        type: 'warning',
-        confirmButtonText: '确认删除',
-        cancelButtonText: '取消',
-      },
-    );
-  } catch {
-    return;
-  }
-  try {
-    await recordsApi.remove(item.id, item.version);
-    ElMessage.success('已删除');
-    await load();
-  } catch {
-    /* 统一请求层反馈；不自动覆盖 version 重试。 */
-  }
+  await deleteItem({
+    id: item.id,
+    version: item.version,
+    title: '确认删除',
+    message: `删除「${item.name}」后将从有效台账中移除，编码仍不可复用。`,
+  });
 }
 onMounted(load);
 onUnmounted(() => {
@@ -195,6 +197,8 @@ onUnmounted(() => {
               >编辑</ElButton
             ><ElButton
               v-if="allowed('delete')"
+              :disabled="!!pending"
+              :loading="pending === row.id"
               link
               type="danger"
               @click="remove(row)"

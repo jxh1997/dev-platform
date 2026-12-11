@@ -25,6 +25,10 @@ export const permissionRegistry = [
     code: `system:menu:${action}`,
     title: `菜单 · ${action}`,
   })),
+  ...['list', 'read', 'create', 'update', 'delete'].map((action) => ({
+    code: `system:department:${action}`,
+    title: `部门 · ${action}`,
+  })),
   { code: 'system:permission:list', title: '操作权限清单' },
 ];
 export const pageRegistry: Record<
@@ -43,12 +47,23 @@ export const pageRegistry: Record<
     path: '/system/roles',
     permission: 'system:role:list',
   },
+  '/system/departments/index': {
+    path: '/system/departments',
+    permission: 'system:department:list',
+  },
   '/system/menus/index': {
     path: '/system/menus',
     permission: 'system:menu:list',
   },
 };
 export const initialMenus = [
+  {
+    code: 'departments',
+    name: 'SystemDepartments',
+    title: '部门管理',
+    component: '/system/departments/index',
+    sort: 50,
+  },
   {
     code: 'records',
     name: 'Records',

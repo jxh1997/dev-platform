@@ -239,6 +239,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DepartmentController_tree"];
+        put?: never;
+        post: operations["DepartmentController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/departments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DepartmentController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/departments/{id}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DepartmentController_update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/departments/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DepartmentController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/users": {
         parameters: {
             query?: never;
@@ -632,6 +696,42 @@ export interface components {
             version: number;
             deleted: boolean;
         };
+        DepartmentTreeResponse: {
+            id: string;
+            code: string;
+            name: string;
+            parentId: string | null;
+            sort: number;
+            enabled: boolean;
+            version: number;
+            children: components["schemas"]["DepartmentTreeResponse"][];
+        };
+        DepartmentResponse: {
+            id: string;
+            code: string;
+            name: string;
+            parentId: string | null;
+            sort: number;
+            enabled: boolean;
+            version: number;
+        };
+        CreateDepartmentDto: {
+            code: string;
+            name: string;
+            parentId: string | null;
+            sort: number;
+            enabled: boolean;
+        };
+        UpdateDepartmentDto: {
+            version: number;
+            name?: string;
+            parentId?: string | null;
+            sort?: number;
+            enabled?: boolean;
+        };
+        ExpectedVersion: {
+            version: number;
+        };
         ManagedUserResponse: {
             id: string;
             username: string;
@@ -687,9 +787,6 @@ export interface components {
             version: number;
             name?: string;
             enabled?: boolean;
-        };
-        ExpectedVersion: {
-            version: number;
         };
         ManagedMenuResponse: {
             /** @default lucide:folder */
@@ -1221,6 +1318,151 @@ export interface operations {
                         code: 0;
                         message: string;
                         data: components["schemas"]["DeleteRecordResponse"];
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    DepartmentController_tree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        code: 0;
+                        message: string;
+                        data: components["schemas"]["DepartmentTreeResponse"][];
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    DepartmentController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDepartmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        code: 0;
+                        message: string;
+                        data: components["schemas"]["DepartmentResponse"];
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    DepartmentController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        code: 0;
+                        message: string;
+                        data: components["schemas"]["DepartmentResponse"];
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    DepartmentController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDepartmentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        code: 0;
+                        message: string;
+                        data: components["schemas"]["DepartmentResponse"];
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    DepartmentController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpectedVersion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        code: 0;
+                        message: string;
+                        data: components["schemas"]["SuccessResponse"];
                         requestId: string;
                     };
                 };

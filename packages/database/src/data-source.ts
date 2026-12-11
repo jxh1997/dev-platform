@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { RecoverableDepartments1796774400000 } from './migration-recovery/department-recovery';
 import 'dotenv/config';
 import { DataSource } from 'typeorm';
 import { z } from 'zod';
@@ -50,6 +51,7 @@ export function createDataSource(
       RecoverableSystemAuthorization1794355200000,
       NormalizeUsernames1794355201000,
       MenuIcons1794355202000,
+      RecoverableDepartments1796774400000,
     ],
     migrationsTableName: 'sys_migrations',
     synchronize: false,

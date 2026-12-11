@@ -1,6 +1,6 @@
 # DevPlatform 开发 TODO
 
-状态：**DP-001、DP-002.1审计及DP-002.2-A—E已完成；DP-003已完成；DP-004已实现／本地验证完成待提交；其余风险处置与任务逐项待审核**。计划版本：PLAN-20261111 v1.0；更新：2026-11-13；基线：`1a8a0ae25093`。
+状态：**DP-001、DP-002.1审计及DP-002.2-A—E已完成；DP-003已完成；DP-004已提交（d80ad4f）；DP-005主链路及迁移、编辑、列表确认补修已验证（未提交）；其余风险处置与任务逐项待审核**。计划版本：PLAN-20261111 v1.0；更新：2026-12-11；当前提交基线：`d80ad4f`。
 
 [总开发计划](docs/plans/2026-11-11-master-development-plan.md) · [验证与AC矩阵](docs/verification/2026-11-11-master-validation.md) · [文档快照](docs/plans/2026-11-11-document-baseline.json)。
 
@@ -30,8 +30,8 @@
 - [x] [DP-003 建立按风险选择的验证入口](docs/plans/2026-11-11-master-development-plan.md#dp-003)（P0） · 前置：DP-001（已完成） · 状态：A-010已批准／已验证／已提交（85f0bc1） · [报告](docs/verification/2026-11-13-dp003-test-groups.md)
 ### M1
 
-- [ ] [DP-004 认证与会话验收补齐](docs/plans/2026-11-11-master-development-plan.md#dp-004)（P0） · 前置：DP-001、DP-003 · 状态：A-011已批准／已实现／本地验证完成，待提交归档 · [报告](docs/verification/2026-11-13-dp004-auth-acceptance.md)
-- [ ] [DP-005 部门树最小闭环](docs/plans/2026-11-11-master-development-plan.md#dp-005)（P0） · 前置：DP-001、DP-004 · 状态：待审核／待前置 · 证据：尚无本任务实施证据
+- [x] [DP-004 认证与会话验收补齐](docs/plans/2026-11-11-master-development-plan.md#dp-004)（P0） · 前置：DP-001、DP-003 · 状态：A-011已批准／已实现／本地验证完成／已提交（d80ad4f） · [报告](docs/verification/2026-11-13-dp004-auth-acceptance.md)
+- [x] [DP-005 部门树最小闭环](docs/plans/2026-11-11-master-development-plan.md#dp-005)（P0） · 前置：DP-001、DP-004 · 状态：具体计划及补修已批准／已实现／D1、D2及相关回归已验证（未提交） · [编辑补修](docs/verification/2026-12-11-editor-lifecycle-fix.md) · [扩大复查](docs/verification/2026-12-11-list-confirmation-review.md) · [修复验证](docs/verification/2026-12-11-list-confirmation-fix.md)
 - [ ] [DP-006 用户部门与指定部门授权迁移](docs/plans/2026-11-11-master-development-plan.md#dp-006)（P0） · 前置：DP-005 · 状态：待审核／待前置 · 证据：尚无本任务实施证据
 - [ ] [DP-007 五种逐操作范围统一落库](docs/plans/2026-11-11-master-development-plan.md#dp-007)（P0） · 前置：DP-006 · 状态：待审核／待前置 · 证据：尚无本任务实施证据
 - [ ] [DP-008 台账归属转移与批量原子操作](docs/plans/2026-11-11-master-development-plan.md#dp-008)（P0） · 前置：DP-007 · 状态：待审核／待前置 · 证据：尚无本任务实施证据

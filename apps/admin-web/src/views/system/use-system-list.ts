@@ -1,7 +1,10 @@
 import { onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue';
 import type { Query } from '#/api/system';
 export function useSystemList<T>(
-  fetchPage: (query: Query) => Promise<{ list: T[]; total: number }>,
+  fetchPage: (
+    query: Query,
+    isCurrent: () => boolean,
+  ) => Promise<{ list: T[]; total: number }>,
 ) {
   const items = shallowRef<T[]>([]);
   const total = ref(0);
@@ -15,10 +18,13 @@ export function useSystemList<T>(
     loading.value = true;
     error.value = '';
     try {
-      const result = await fetchPage({
-        ...query,
-        search: query.search || undefined,
-      });
+      const result = await fetchPage(
+        {
+          ...query,
+          search: query.search || undefined,
+        },
+        () => current === sequence,
+      );
       if (current === sequence) {
         items.value = result.list;
         total.value = result.total;
@@ -30,9 +36,11 @@ export function useSystemList<T>(
       if (current === sequence) loading.value = false;
     }
   }
-  onMounted(() => load());
-  onUnmounted(() => {
+  function invalidate() {
     sequence++;
-  });
-  return { items, total, loading, error, query, load };
+    loading.value = false;
+  }
+  onMounted(() => load());
+  onUnmounted(invalidate);
+  return { items, total, loading, error, query, load, invalidate };
 }

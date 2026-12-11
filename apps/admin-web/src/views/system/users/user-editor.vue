@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '../use-unsaved-changes';
-import { computed, reactive, ref, useTemplateRef } from 'vue';
+import {
+  nextTick,
+  computed,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import {
   ElAlert,
   ElButton,
@@ -12,7 +20,6 @@ import {
   ElSelect,
   ElSwitch,
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from 'element-plus';
@@ -75,11 +82,24 @@ const rules: FormRules = {
 };
 let creationKey = '';
 let initial = '';
-useUnsavedChanges(
+let optionsRequest = 0;
+watch(
+  visible,
+  (open) => {
+    if (!open) optionsRequest++;
+  },
+  { flush: 'sync' },
+);
+onBeforeUnmount(() => {
+  optionsRequest++;
+});
+const { confirmDiscard } = useUnsavedChanges(
   () => visible.value && initial !== JSON.stringify(draft),
   () => saving.value,
 );
 async function open(next: typeof mode.value, user?: ManagedUser) {
+  if (saving.value) return;
+  const request = ++optionsRequest;
   creationKey = crypto.randomUUID();
   mode.value = next;
   current.value = user;
@@ -94,40 +114,38 @@ async function open(next: typeof mode.value, user?: ManagedUser) {
   error.value = '';
   roles.value = [];
   visible.value = true;
+  loading.value = next === 'roles';
   if (next === 'roles') {
-    loading.value = true;
     try {
-      roles.value = await allOptions(systemApi.roles);
+      const options = await allOptions(systemApi.roles);
+      if (request !== optionsRequest) return;
+      roles.value = options;
     } catch {
+      if (request !== optionsRequest) return;
       error.value = '角色选项加载失败，请关闭后重试。';
     } finally {
-      loading.value = false;
+      if (request === optionsRequest) loading.value = false;
     }
   }
 }
 async function close(done: () => void) {
   if (saving.value) return;
   if (initial !== JSON.stringify(draft)) {
-    try {
-      await ElMessageBox.confirm('关闭后将丢失未保存的修改。', '放弃修改？', {
-        confirmButtonText: '放弃修改',
-        cancelButtonText: '继续编辑',
-      });
-    } catch {
-      return;
-    }
+    if (!(await confirmDiscard('关闭后将丢失未保存的修改。'))) return;
   }
   done();
   draft.password = '';
 }
 async function save() {
   if (saving.value || loading.value || error.value) return;
-  if (!(await form.value?.validate().catch(() => false))) {
-    form.value?.$el.querySelector('.is-error input')?.focus();
-    return;
-  }
   saving.value = true;
   try {
+    if (!(await form.value?.validate().catch(() => false))) {
+      saving.value = false;
+      await nextTick();
+      form.value?.$el.querySelector('.is-error input')?.focus();
+      return;
+    }
     const user = current.value;
     if (mode.value === 'create')
       await systemApi.createUser(
@@ -178,6 +196,7 @@ defineExpose({ open });
   >
     <ElAlert v-if="error" :title="error" type="error" :closable="false" />
     <ElForm
+      :disabled="saving"
       ref="form"
       :model="draft"
       :rules="rules"
@@ -190,7 +209,7 @@ defineExpose({ open });
             v-model="draft.username"
             name="username"
             autocomplete="off"
-            :disabled="mode === 'edit'"
+            :disabled="saving || mode === 'edit'"
             :spellcheck="false"
         /></ElFormItem>
         <ElFormItem label="姓名" prop="realName"
@@ -225,7 +244,7 @@ defineExpose({ open });
           multiple
           filterable
           :loading="loading"
-          :disabled="loading || !!error"
+          :disabled="saving || loading || !!error"
           aria-label="分配角色"
           style="width: 100%"
           ><ElOption
@@ -242,7 +261,7 @@ defineExpose({ open });
       ><ElButton
         type="primary"
         :loading="saving"
-        :disabled="loading || !!error"
+        :disabled="saving || loading || !!error"
         @click="save"
         >保存用户</ElButton
       ></template

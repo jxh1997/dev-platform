@@ -4,8 +4,13 @@ import { test } from 'node:test';
 import { selectGroups } from './helpers/integration-groups';
 
 test('默认全套、单组与多组选择采用稳定顺序且不重复执行', () => {
-  assert.deepEqual(selectGroups([]), ['transport', 'records', 'identity']);
-  for (const group of ['transport', 'records', 'identity']) {
+  assert.deepEqual(selectGroups([]), [
+    'transport',
+    'records',
+    'identity',
+    'departments',
+  ]);
+  for (const group of ['transport', 'records', 'identity', 'departments']) {
     assert.deepEqual(selectGroups(['--group', group]), [group]);
   }
   assert.deepEqual(

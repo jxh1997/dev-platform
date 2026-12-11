@@ -6,6 +6,8 @@ const selected = selectGroups(process.argv.slice(2));
 const { withIntegrationContext } =
   await import('./helpers/integration-context');
 const suites = {
+  departments: () =>
+    import('./integration/departments').then((m) => m.runDepartments),
   transport: () =>
     import('./integration/transport').then((m) => m.runTransport),
   records: () => import('./integration/records').then((m) => m.runRecords),

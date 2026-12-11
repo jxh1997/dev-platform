@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '../use-unsaved-changes';
-import { computed, reactive, ref, useTemplateRef } from 'vue';
+import {
+  nextTick,
+  computed,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import {
   ElAlert,
   ElButton,
@@ -13,7 +21,6 @@ import {
   ElSelect,
   ElSwitch,
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from 'element-plus';
@@ -90,11 +97,24 @@ const rules: FormRules = {
 };
 let creationKey = '';
 let initial = '';
-useUnsavedChanges(
+let optionsRequest = 0;
+watch(
+  visible,
+  (open) => {
+    if (!open) optionsRequest++;
+  },
+  { flush: 'sync' },
+);
+onBeforeUnmount(() => {
+  optionsRequest++;
+});
+const { confirmDiscard } = useUnsavedChanges(
   () => visible.value && initial !== JSON.stringify(draft),
   () => saving.value,
 );
 async function open(menu?: ManagedMenu) {
+  if (saving.value) return;
+  const request = ++optionsRequest;
   creationKey = crypto.randomUUID();
   current.value = menu;
   Object.assign(draft, {
@@ -116,15 +136,18 @@ async function open(menu?: ManagedMenu) {
   loading.value = true;
   error.value = '';
   try {
-    [menus.value, pages.value, permissions.value] = await Promise.all([
+    const options = await Promise.all([
       allOptions(systemApi.menus),
       systemApi.components(),
       systemApi.permissions(),
     ]);
+    if (request !== optionsRequest) return;
+    [menus.value, pages.value, permissions.value] = options;
   } catch {
+    if (request !== optionsRequest) return;
     error.value = '菜单选项加载失败，请关闭后重试。';
   } finally {
-    loading.value = false;
+    if (request === optionsRequest) loading.value = false;
   }
 }
 function selectPage(component: string) {
@@ -142,25 +165,20 @@ function selectType() {
 async function close(done: () => void) {
   if (saving.value) return;
   if (initial !== JSON.stringify(draft)) {
-    try {
-      await ElMessageBox.confirm('未保存的菜单修改将丢失。', '放弃修改？', {
-        confirmButtonText: '放弃修改',
-        cancelButtonText: '继续编辑',
-      });
-    } catch {
-      return;
-    }
+    if (!(await confirmDiscard('未保存的菜单修改将丢失。'))) return;
   }
   done();
 }
 async function save() {
   if (saving.value || loading.value || error.value) return;
-  if (!(await form.value?.validate().catch(() => false))) {
-    form.value?.$el.querySelector('.is-error input')?.focus();
-    return;
-  }
   saving.value = true;
   try {
+    if (!(await form.value?.validate().catch(() => false))) {
+      saving.value = false;
+      await nextTick();
+      form.value?.$el.querySelector('.is-error input')?.focus();
+      return;
+    }
     if (current.value) {
       const { code: _code, ...fields } = draft;
       await systemApi.updateMenu(current.value.id, {
@@ -194,6 +212,7 @@ defineExpose({ open });
       type="error"
       :closable="false"
     /><ElForm
+      :disabled="saving"
       ref="form"
       :model="draft"
       :rules="rules"
@@ -203,7 +222,7 @@ defineExpose({ open });
       <ElFormItem label="菜单编码" prop="code"
         ><ElInput
           v-model="draft.code"
-          :disabled="!!current"
+          :disabled="saving || !!current"
           autocomplete="off"
           :spellcheck="false"
       /></ElFormItem>
@@ -266,7 +285,7 @@ defineExpose({ open });
         ><ElSelect
           v-model="draft.permission"
           filterable
-          :disabled="draft.type === 'page'"
+          :disabled="saving || draft.type === 'page'"
           aria-label="菜单权限"
           style="width: 100%"
           ><ElOption
@@ -302,7 +321,7 @@ defineExpose({ open });
       ><ElButton
         type="primary"
         :loading="saving"
-        :disabled="loading || !!error"
+        :disabled="saving || loading || !!error"
         @click="save"
         >保存菜单</ElButton
       ></template

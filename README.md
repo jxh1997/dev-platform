@@ -150,6 +150,7 @@ docker compose --env-file .env.test -f deployment/compose.test.yaml up -d --wait
 pnpm test:integration
 # 定向验证仍先构建；可重复 --group，组内串行、每组独立夹具
 pnpm test:integration --group identity
+pnpm test:integration --group departments
 pnpm test:integration --group transport --group records
 # 仅在相关 Server 源码已构建且没有再修改时复用产物（不校验产物新鲜度）
 pnpm test:integration:run --group records
@@ -168,7 +169,7 @@ pnpm test:e2e tests/e2e/authorization.spec.ts
 
 测试校验 APP_ENV、INSTANCE_ID、库名、账号和本机连接目标，仅清理本次随机创建的数据。集成测试包含权限、幂等、版本并发、审计失败回滚、精度及刷新复用；E2E 使用真实 API 验证登录、菜单、台账读写与重载恢复。测试 DB 首次迁移由集成测试执行，因此先运行集成测试再执行 E2E。
 
-集成测试分为 `transport`（传输与响应，3组）、`records`（台账范围与事务，7组）、`identity`（认证会话与系统授权，26组）。无参数默认全套；未知参数、未知分组与空值在连接数据库前失败。共用测试库的命令不能并行执行。CI 在本工作流构建后使用 `test:integration:run` 执行全套，仍保留完整 E2E。CLI专项不使用 `.env.test` 的数据库，固定连接新建的本机隔离项目，结束后停止测试MySQL并保留卷；可用 `AUTH_TEST_DB_PORT` 指定未占用的本机端口，禁止使用13306—13309。
+集成测试分为 `transport`（传输与响应，3组）、`records`（台账范围与事务，7组）、`identity`（认证会话与系统授权，26组）、`departments`（部门树、越权与并发事务，14组）。无参数默认全套；未知参数、未知分组与空值在连接数据库前失败。共用测试库的命令不能并行执行。CI 在本工作流构建后使用 `test:integration:run` 执行全套，仍保留完整 E2E。CLI专项不使用 `.env.test` 的数据库，固定连接新建的本机隔离项目，结束后停止测试MySQL并保留卷；可用 `AUTH_TEST_DB_PORT` 指定未占用的本机端口，禁止使用13306—13309。
 
 ## 部署
 
